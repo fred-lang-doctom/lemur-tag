@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lemur Leap Tag VR</title>
+<style>
+body{margin:0;overflow:hidden;font:16px "Trebuchet MS",sans-serif;background:#152a3a;color:#fff4d6}
+#hud{position:fixed;left:12px;top:10px;font-weight:bold;text-shadow:0 2px 3px #000;pointer-events:none}
+#menu{position:fixed;inset:0;overflow:auto;background:#152a3aee;padding:24px}
+h1{font-size:44px;margin:0;color:#ffcf5c}
+button{font:inherit;margin:3px;padding:8px 14px;border:2px solid #56708a;border-radius:20px;background:#22405a;color:inherit;cursor:pointer}
+button.on{background:#ffcf5c;color:#152a3a;border-color:#fff4d6}
+#go{font-size:22px;background:#ff6b4a;border-color:#ff6b4a}
+h3{margin:14px 0 4px}
+</style></head><body>
+<div id="menu"><h1>Lemur Leap Tag VR</h1>
+<p>Push the ground, trees and platforms with your hands to move. Flick the right stick to turn. Pick your outfit, then press Enter VR.</p>
+<div id="ward"></div><p><button id="go">Enter VR</button></p><p id="err"></p></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const T=THREE,$=id=>document.getElementById(id);
+const scene=new T.Scene();scene.background=new T.Color(0x7fc4d8);scene.fog=new T.Fog(0x7fc4d8,35,90);
+const cam=new T.PerspectiveCamera(70,innerWidth/innerHeight,.1,200);
+const ren=new T.WebGLRenderer({antialias:true});ren.setSize(innerWidth,innerHeight);document.body.prepend(ren.domElement);
+scene.add(new T.HemisphereLight(0xffffff,0x446633,1));
+const sun=new T.DirectionalLight(0xfff0c0,.5);sun.position.set(5,10,3);scene.add(sun);
+const mat=c=>new T.MeshLambertMaterial({color:c});
+function M(g,c,p,x=0,y=0,z=0){const m=new T.Mesh(g,mat(c));m.position.set(x,y,z);p.add(m);return m}
+const box=(w,h,d)=>new T.BoxGeometry(w,h,d),ball=r=>new T.SphereGeometry(r,14,10),cyl=(a,b,h,n=12)=>new T.CylinderGeometry(a,b,h,n),ring=(r,t)=>new T.TorusGeometry(r,t,8,20);
+
+// World
+M(cyl(32,32,1,40),0x5d9b4a,scene,0,-.5,0);
+const trees=[],decks=[];
+[[-12,-10],[10,-13],[15,8],[-9,13],[0,0],[-20,3],[4,19],[21,-4]].forEach(([x,z],i)=>{
+ const h=7+i%3*2;trees.push({x,z,r:1,h});
+ M(cyl(.9,1.1,h),0x7a5030,scene,x,h/2,z);
+ M(ball(2),0x2f7d4f,scene,x,h+1.6,z);
+ const y=3+i%3;decks.push({x,z,y,s:2.6});M(box(5.2,.35,5.2),0xc28b52,scene,x,y-.17,z);
+});
+[[-5,-5,1.5],[6,3,2],[-3,7,1],[8,-4,3]].forEach(([x,z,y])=>{decks.push({x,z,y,s:1.3,solid:true});M(box(2.6,y,2.6),0x8d8f98,scene,x,y/2,z)});
+
+// Cosmetics (all original, all unlocked)
+const cone=(r,h)=>new T.ConeGeometry(r,h,14);
+const SETS={
+Fur:{Ash:0x9a9aa6,Mango:0xf2a03d,Berry:0xb04a8b,Moss:0x6f9a45,Sky:0x4aa3df,Snow:0xeeeeee,Cocoa:0x6b4632,Midnight:0x2b2d55},
+Hat:{None:0,Topper:g=>{M(cyl(.45,.45,.06),0x222222,g,0,.38,0);M(cyl(.28,.28,.5),0x222222,g,0,.65,0)},
+ Crown:g=>{M(cyl(.32,.3,.18),0xffcc22,g,0,.45,0);for(let i=0;i<5;i++)M(cone(.08,.2),0xffcc22,g,Math.cos(i*1.26)*.26,.62,Math.sin(i*1.26)*.26)},
+ Party:g=>{M(cone(.25,.6),0xff4f9a,g,0,.68,0);M(ball(.09),0xffee55,g,0,1,0)},
+ Chef:g=>{M(cyl(.3,.28,.3),0xffffff,g,0,.5,0);M(ball(.36),0xffffff,g,0,.75,0)},
+ Wizard:g=>{M(cyl(.55,.55,.05),0x4b3bb0,g,0,.37,0);M(cone(.33,.9),0x4b3bb0,g,0,.84,0)},
+ Sprout:g=>{M(cyl(.03,.03,.35),0x3a7d2c,g,0,.55,0);M(ball(.14),0x7ed957,g,.13,.75,0).scale.y=.4},
+ Halo:g=>{M(ring(.3,.05),0xfff27a,g,0,.8,0).rotation.x=1.57},
+ Viking:g=>{M(ball(.4),0x8a8f99,g,0,.25,0).scale.y=.6;[-1,1].forEach(s=>M(cone(.1,.45),0xf3e8c8,g,s*.45,.5,0).rotation.z=-s*.7)}},
+Face:{None:0,Shades:g=>{M(box(.62,.16,.06),0x111111,g,0,.08,.42)},
+ Goggles:g=>[-1,1].forEach(s=>M(ring(.13,.04),0x22ddcc,g,s*.15,.08,.42)),
+ Monocle:g=>{M(ring(.12,.025),0xffcc22,g,.15,.08,.43)},
+ Mustache:g=>[-1,1].forEach(s=>M(cone(.07,.3),0x33200f,g,s*.13,-.12,.45).rotation.z=-s*1.8),
+ Clown:g=>{M(ball(.11),0xee2233,g,0,-.04,.46)},
+ Bandana:g=>{M(box(.66,.25,.1),0xd93b3b,g,0,-.17,.38)}},
+Back:{None:0,Cape:g=>{M(box(.8,1,.06),0xd62f4b,g,0,-.55,-.45).rotation.x=.3},
+ Backpack:g=>{M(box(.55,.65,.3),0x2e8b57,g,0,-.6,-.52)},
+ Wings:g=>[-1,1].forEach(s=>M(ball(.45),0xbfe8ff,g,s*.6,-.4,-.45).scale.set(1,.55,.1)),
+ Jetpack:g=>[-1,1].forEach(s=>{M(cyl(.15,.15,.65),0xaab2bd,g,s*.2,-.6,-.52);M(cone(.12,.25),0xff8a1f,g,s*.2,-1.05,-.52).rotation.x=3.14}),
+ Surfboard:g=>{M(ball(.4),0xffd23f,g,0,-.5,-.55).scale.set(.8,2.4,.15)}}};
+const names=k=>Object.keys(SETS[k]);
+const mine={Fur:'Mango',Hat:'Party',Face:'None',Back:'None'};
+
+// Lemurs
+function lemur(look){
+ const g=new T.Group(),fur=SETS.Fur[look.Fur];
+ M(ball(.45),fur,g,0,.65,0).scale.y=1.15;
+ const head=new T.Group();head.position.y=1.4;g.add(head);
+ M(ball(.42),fur,head);M(ball(.3),0xfff1d8,head,0,-.04,.18);
+ [-1,1].forEach(s=>{M(ball(.075),0xffb300,head,s*.14,.08,.46);M(ball(.035),0x111111,head,s*.14,.08,.53);M(cone(.15,.35),fur,head,s*.3,.38,0)});
+ M(ball(.06),0x222222,head,0,-.09,.48);
+ [-1,1].forEach(s=>{M(cyl(.1,.08,.75),fur,g,s*.5,.6,0).rotation.z=s*.4;M(cyl(.12,.1,.4),fur,g,s*.22,.18,0)});
+ for(let i=0;i<9;i++)M(ball(.14),i%2?0x222222:0xeeeeee,g,0,.35+i*i*.022,-.45-Math.sin(i/8*2.4)*.6);
+ for(const k of['Hat','Face','Back']){const f=SETS[k][look[k]];if(f)f(k=='Back'?head:head)}
+ const mark=M(new T.OctahedronGeometry(.25),0xff3311,g,0,3,0);mark.material.emissive.set(0xaa2200);
+ scene.add(g);return{g,mark}
+}
+const rnd=a=>a[Math.random()*a.length|0];
+let players=[],time=0,msg='',msgT=0,yaw=0,pitch=.35,paused=true;
+function spawn(){
+ players.forEach(p=>scene.remove(p.g));players=[];
+ for(let i=0;i<7;i++){
+  const look=i?Object.fromEntries(Object.keys(SETS).map(k=>[k,rnd(names(k))])):mine;
+  const a=i/7*6.28;
+  players.push({...lemur(look),x:Math.sin(a)*14,y:0,z:Math.cos(a)*14,vy:0,vx:0,vz:0,it:false,cool:0,ground:true});
+ }
+ const first=1+(Math.random()*6|0);players[first].it=true;players[first].cool=3;time=0;say('Run! One lemur is it.');
+}
+function say(s){msg=s;msgT=3}
+function step(p,dx,dz,jump,dt){
+ const sp=p.it?7.6:7;
+ p.vx+=(dx*sp-p.vx)*Math.min(1,dt*(p.ground?12:3));
+ p.vz+=(dz*sp-p.vz)*Math.min(1,dt*(p.ground?12:3));
+ const oy=p.y;p.x+=p.vx*dt;p.z+=p.vz*dt;
+ let climb=false;
+ for(const t of trees){
+  const ex=p.x-t.x,ez=p.z-t.z,d=Math.hypot(ex,ez)||.01,min=t.r+.4;
+  if(d<min+.15&&p.y<t.h&&jump)climb=true;
+  if(d<min&&p.y<t.h){p.x=t.x+ex/d*min;p.z=t.z+ez/d*min}
+ }
+ if(climb)p.vy=5;else{if(jump&&p.ground)p.vy=9;p.vy-=22*dt}
+ p.y+=p.vy*dt;p.ground=false;
+ if(p.y<=0){p.y=0;p.vy=0;p.ground=true}
+ for(const d of decks){
+  const ex=p.x-d.x,ez=p.z-d.z;
+  if(Math.abs(ex)>d.s+.2||Math.abs(ez)>d.s+.2)continue;
+  if(oy>=d.y-.01&&p.y<=d.y&&p.vy<=0){p.y=d.y;p.vy=0;p.ground=true}
+  else if(d.solid&&p.y<d.y-.01){if(Math.abs(ex)>Math.abs(ez))p.x=d.x+Math.sign(ex)*(d.s+.2);else p.z=d.z+Math.sign(ez)*(d.s+.2)}
+ }
+ const r=Math.hypot(p.x,p.z);if(r>31){p.x*=31/r;p.z*=31/r}
+ p.g.position.set(p.x,p.y,p.z);
+ if(Math.hypot(p.vx,p.vz)>.5)p.g.rotation.y=Math.atan2(p.vx,p.vz);
+}
+function bot(p){
+ let best,bd=1e9;
+ for(const q of players)if(q.it!=p.it){const d=Math.hypot(q.x-p.x,q.y-p.y,q.z-p.z);if(d<bd){bd=d;best=q}}
+ if(!best)return[0,0,false];
+ let x=best.x-p.x,z=best.z-p.z,l=Math.hypot(x,z)||1;x/=l;z/=l;
+ if(!p.it){x=-x;z=-z;if(Math.hypot(p.x,p.z)>26){x=x*.3-p.x/20;z=z*.3-p.z/20}l=Math.hypot(x,z)||1;x/=l;z/=l}
+ const up=p.it&&best.y>p.y+1;
+ if(up){let t=trees.reduce((a,b)=>Math.hypot(a.x-best.x,a.z-best.z)<Math.hypot(b.x-best.x,b.z-best.z)?a:b);
+  if(Math.hypot(t.x-best.x,t.z-best.z)<4){const tx=t.x-p.x,tz=t.z-p.z,m=Math.hypot(tx,tz)||1;x=tx/m;z=tz/m}}
+ return[x*.9,z*.9,up||Math.random()<.025]
+}
+function wardrobe(){
+ $('ward').innerHTML='';
+ for(const k in SETS){
+  $('ward').insertAdjacentHTML('beforeend','<h3>'+k+'</h3>');
+  for(const n of names(k)){const b=document.createElement('button');b.textContent=n;if(mine[k]==n)b.className='on';
+   b.onclick=()=>{mine[k]=n;wardrobe()};$('ward').append(b)}
+ }
+}
+
+ren.xr.enabled=true;
+const rig=new T.Group();scene.add(rig);rig.add(cam);
+const hands=[0,1].map(i=>{const g=ren.xr.getControllerGrip(i);rig.add(g);M(ball(.09),0xf2a03d,g);return{g,prev:null}});
+const cv=document.createElement('canvas');cv.width=512;cv.height=128;
+const tex=new T.CanvasTexture(cv);
+const hud=new T.Sprite(new T.SpriteMaterial({map:tex,depthTest:false}));hud.scale.set(.8,.2,1);hud.position.set(0,.28,-1.2);cam.add(hud);
+function write(a,b){const c=cv.getContext('2d');c.clearRect(0,0,512,128);c.font='bold 36px sans-serif';c.textAlign='center';c.fillStyle='#fff';c.strokeStyle='#000';c.lineWidth=6;
+ [a,b].forEach((t,i)=>{c.strokeText(t,256,45+i*50);c.fillText(t,256,45+i*50)});tex.needsUpdate=true}
+let statue,me,vel=new T.Vector3(),turned=false,clock=new T.Clock();
+const headPos=()=>cam.position.clone().applyQuaternion(rig.quaternion).add(rig.position);
+function touching(h){
+ if(h.y<.08)return true;
+ for(const t of trees)if(h.y<t.h&&Math.hypot(h.x-t.x,h.z-t.z)<t.r+.15)return true;
+ for(const d of decks)if(Math.abs(h.x-d.x)<d.s+.08&&Math.abs(h.z-d.z)<d.s+.08&&h.y<d.y+.08&&h.y>d.y-(d.solid?d.y:.4))return true;
+ return false;
+}
+function move(dt){
+ const push=new T.Vector3();let n=0;
+ for(const h of hands){
+  if(!h.g.visible){h.prev=null;continue}
+  const off=h.g.position.clone().applyQuaternion(rig.quaternion),w=off.clone().add(rig.position);
+  if(touching(w)){if(h.prev){push.add(h.prev.clone().sub(off));n++}h.prev=off}else h.prev=null;
+ }
+ if(n){push.divideScalar(n);vel.copy(push).divideScalar(dt).clampLength(0,9);rig.position.addScaledVector(vel,dt);vel.multiplyScalar(1.1).clampLength(0,9)}
+ else{vel.y-=9.8*dt;rig.position.addScaledVector(vel,dt)}
+ const r=rig.position;
+ if(r.y<=0){r.y=0;vel.y=Math.max(0,vel.y);if(!n){vel.x*=.85;vel.z*=.85}}
+ const hp=headPos();
+ for(const d of decks)if(Math.abs(hp.x-d.x)<d.s&&Math.abs(hp.z-d.z)<d.s&&vel.y<=0&&r.y<d.y&&r.y>d.y-.4){r.y=d.y;vel.set(vel.x*.85,0,vel.z*.85)}
+ for(const t of trees){const x=hp.x-t.x,z=hp.z-t.z,l=Math.hypot(x,z)||.01,m=t.r+.2;if(l<m&&hp.y<t.h){r.x+=x/l*(m-l);r.z+=z/l*(m-l)}}
+ const far=Math.hypot(hp.x,hp.z);if(far>31){r.x-=hp.x*(1-31/far);r.z-=hp.z*(1-31/far)}
+}
+function turn(){
+ const s=ren.xr.getSession();if(!s)return;
+ for(const i of s.inputSources){
+  if(i.handedness!='right'||!i.gamepad)continue;
+  const x=i.gamepad.axes[2]||0;
+  if(Math.abs(x)<.3)turned=false;
+  else if(!turned&&Math.abs(x)>.7){turned=true;const a=headPos();rig.rotation.y-=Math.sign(x)*Math.PI/6;rig.quaternion.setFromEuler(rig.rotation);const b=headPos();rig.position.x+=a.x-b.x;rig.position.z+=a.z-b.z;hands.forEach(h=>h.prev=null)}
+ }
+}
+function loop(){
+ const dt=Math.max(.001,Math.min(.04,clock.getDelta()));
+ if(ren.xr.isPresenting){
+  time+=dt;msgT-=dt;turn();move(dt);
+  const hp=headPos();me=players[0];me.x=hp.x;me.z=hp.z;me.y=rig.position.y;me.g.visible=false;me.mark.visible=false;me.cool-=dt;
+  players.forEach((p,i)=>{if(!i)return;p.cool-=dt;let[x,z,j]=bot(p);if(p.it&&p.cool>0){x=z=0;j=false}
+   step(p,x*.65,z*.65,j,dt);p.mark.visible=p.it;p.mark.rotation.y+=dt*4});
+  for(const a of players)if(a.it&&a.cool<=0)for(const b of players)if(!b.it){
+   let hit=Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)<1.1;
+   if(a==me)for(const h of hands){const w=h.g.position.clone().applyQuaternion(rig.quaternion).add(rig.position);if(w.distanceTo(new T.Vector3(b.x,b.y+1,b.z))<.7)hit=true}
+   if(hit){b.it=true;b.cool=1.5;if(b==me)say("Tagged! You're it.")}
+  }
+  const left=players.filter(p=>!p.it).length;
+  write(msgT>0?msg:(me.it?"You're it. Tag them!":'Stay away!'),'Untagged: '+left+'   Time: '+(time|0)+'s');
+  if(!left){const t=time|0;spawn();say('Round over in '+t+'s')}
+ }
+ ren.render(scene,cam);
+}
+$('go').onclick=async()=>{
+ try{
+  const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']});
+  await ren.xr.setSession(s);
+  if(statue)scene.remove(statue.g);statue=lemur(mine);statue.g.position.set(0,0,9);statue.mark.visible=false;
+  rig.position.set(0,0,12);rig.rotation.set(0,0,0);vel.set(0,0,0);spawn();$('menu').style.display='none';
+  s.addEventListener('end',()=>$('menu').style.display='block');
+ }catch(e){$('err').textContent='VR did not start. Open this page over https in your headset browser. ('+e.message+')'}
+};
+wardrobe();ren.setAnimationLoop(loop);
+</script></body></html>
